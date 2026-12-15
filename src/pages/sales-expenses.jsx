@@ -11,7 +11,8 @@ import {
 } from 'lucide-react'
 import { BanknoteSolid, ChartBarsSolid, ReceiptSolid } from '@/components/ui/solid-icons'
 import { PageHeader, SectionTitle } from '@/components/layout/page-header'
-import { DatePicker } from '@/components/DatePicker'
+import { PeriodPicker } from '@/components/finance/period-picker'
+import { PERIOD_PRESETS } from '@/utils/date-range'
 import { Card, Table, TBody, TD, TH, THead, TR } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { SearchInput } from '@/components/ui/search-input'
@@ -19,7 +20,6 @@ import { Pagination } from '@/components/ui/pagination'
 import { EmptyState, ErrorNote, Skeleton, SkeletonRows } from '@/components/ui/feedback'
 import { ExpenseDialog } from '@/components/expenses/expense-dialog'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
-import { Select } from '@/components/Select'
 import { useAsync } from '@/hooks/use-async'
 import { useDebouncedSearchParam } from '@/hooks/use-debounced-search-param'
 import { useConfirm } from '@/hooks/use-confirm'
@@ -46,19 +46,6 @@ import { downloadCsv, toCsv } from '@/utils/csv'
 import { cn } from '@/lib/utils'
 import { SUMMARY_STALE_TIME, invalidateClinicQueries } from '@/lib/query-client'
 import { useAuth } from '@/hooks/use-auth'
-
-const PERIOD_RANGES = [
-  { value: 'today', label: 'Today' },
-  { value: 'week', label: 'This week' },
-  { value: 'this-month', label: 'This month' },
-  { value: 'quarter', label: 'This quarter' },
-  { value: 'this-year', label: 'This year' },
-]
-
-const MONTH_OPTIONS = [
-  { value: 'all', label: 'All' },
-  ...MONTH_LABELS.map((label, index) => ({ value: String(index), label: label.slice(0, 3) })),
-]
 
 const PERCENT_FORMATTER = new Intl.NumberFormat('en-PH', {
   style: 'percent',
@@ -485,11 +472,9 @@ export default function SalesExpensesPage() {
   const month = /^([0-9]|1[01])$/.test(selectedMonth) ? selectedMonth : 'all'
   const range = [
     'year',
-    ...PERIOD_RANGES.map((option) => option.value),
+    ...PERIOD_PRESETS.map((option) => option.value),
     'custom',
   ].includes(selectedRange) ? selectedRange : 'year'
-  const yearChips = yearNumbers.slice(0, 5)
-  const olderYears = yearNumbers.slice(5)
 
   const bounds = useMemo(
     () => getPeriodBounds(range, year, month, customFrom, customTo, today),
@@ -885,166 +870,25 @@ export default function SalesExpensesPage() {
 
       <div className="flex flex-col gap-6">
         <Card className="sticky top-16 z-30 overflow-visible today-animate md:top-0" style={{ animationDelay: '0ms' }}>
-          <div className="space-y-3 border-b border-champagne bg-surface/95 px-4 py-3 backdrop-blur sm:px-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <div
-                role="group"
-                aria-label="Year filters"
-                className="flex min-w-0 flex-1 flex-nowrap gap-1.5 overflow-x-auto pb-1 scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
-              >
-                {yearChips.map((value) => {
-                  const active = range === 'year' && year === value
-                  return (
-                    <button
-                      key={value}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => updatePeriodQuery({ year: value, month: 'all', range: 'year' })}
-                      className={cn(
-                        'inline-flex min-h-9 shrink-0 items-center rounded-md border px-3 py-1 text-[12px] font-semibold transition-colors',
-                        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
-                        active
-                          ? 'border-gold bg-gold-light text-gold-dark ring-1 ring-current/20'
-                          : 'border-champagne bg-surface text-warmgray hover:border-gold/55 hover:text-espresso',
-                      )}
-                    >
-                      {value}
-                    </button>
-                  )
-                })}
-              </div>
-              {olderYears.length > 0 && (
-                <>
-                  <div className="min-w-24">
-                  <Select
-                    id="older-years"
-                    aria-label="More years"
-                    placeholder="More"
-                    value={olderYears.includes(year) && range === 'year' ? String(year) : ''}
-                    options={olderYears.map((val) => ({ value: String(val), label: String(val) }))}
-                    onChange={(event, nextVal) => {
-                      const selectedVal = nextVal ?? event?.target?.value
-                      if (selectedVal) {
-                        updatePeriodQuery({
-                          year: Number(selectedVal),
-                          month: 'all',
-                          range: 'year',
-                        })
-                      }
-                    }}
-                    className="h-9 min-h-9 px-2.5 text-[12px] font-semibold"
-                  />
-</div>
-          </>
-        )}
-            </div>
-
-            <div
-              role="group"
-              aria-label="Month filters"
-              className="flex flex-nowrap gap-1.5 overflow-x-auto pb-1 scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
-            >
-              {MONTH_OPTIONS.map((option) => {
-                const future = option.value !== 'all' && year === currentYear && Number(option.value) > currentMonthIndex
-                const active = range === 'year' && month === option.value
-                const hasData = option.value !== 'all' && monthsWithData.has(option.value)
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    disabled={future}
-                    aria-pressed={active}
-                    aria-label={`${option.label}${hasData ? ', has records' : ''}`}
-                    onClick={() => updatePeriodQuery({ year, month: option.value, range: 'year' })}
-                    className={cn(
-                      'inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1 text-[12px] font-semibold transition-colors',
-                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
-                      active
-                        ? 'border-gold bg-gold-light text-gold-dark ring-1 ring-current/20'
-                        : 'border-champagne bg-surface text-warmgray hover:border-gold/55 hover:text-espresso',
-                      future && 'cursor-not-allowed opacity-40 hover:border-champagne hover:text-warmgray',
-                    )}
-                  >
-                    {option.label}
-                    {hasData && <span className="size-1.5 rounded-full bg-gold" aria-hidden="true" />}
-                  </button>
-                )
-              })}
-            </div>
-
-            <div
-              role="group"
-              aria-label="Quick date ranges"
-              className="flex flex-nowrap gap-1.5 overflow-x-auto pb-1 scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
-            >
-              {[...PERIOD_RANGES, { value: 'custom', label: 'Custom date range' }].map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  aria-pressed={range === option.value}
-                  onClick={() => option.value === 'custom'
-                    ? updatePeriodQuery({
-                        year: currentYear,
-                        month: 'all',
-                        range: 'custom',
-                        from: toDateKey(today),
-                        to: toDateKey(today),
-                      })
-                    : updatePeriodQuery({ year: currentYear, month: 'all', range: option.value })}
-                  className={cn(
-                    'inline-flex min-h-9 shrink-0 items-center rounded-md border px-2.5 py-1 text-[12px] font-semibold transition-colors',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
-                    range === option.value
-                      ? 'border-gold bg-gold-light text-gold-dark ring-1 ring-current/20'
-                      : 'border-champagne bg-surface text-warmgray hover:border-gold/55 hover:text-espresso',
-                  )}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-
-            {range === 'custom' && (
-              <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-                <div className="min-w-0">
-                  <DatePicker
-                    id="finance-period-from"
-                    label="From"
-                    required={false}
-                    value={customFrom}
-                    maxDate={customTo || undefined}
-                    onChange={(date) => updatePeriodQuery({
-                      range: 'custom',
-                      from: date,
-                      to: customTo && customTo >= date ? customTo : date,
-                    })}
-                    aria-label="Custom period start date"
-                  />
-                </div>
-                <div className="min-w-0">
-                  <DatePicker
-                    id="finance-period-to"
-                    label="To"
-                    required={false}
-                    value={customTo}
-                    minDate={customFrom || undefined}
-                    onChange={(date) => updatePeriodQuery({ range: 'custom', to: date })}
-                    aria-label="Custom period end date"
-                  />
-                </div>
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-3 border-b border-champagne bg-surface/95 px-4 py-3 backdrop-blur sm:px-5">
+              <PeriodPicker
+                range={range}
+                year={year}
+                month={month}
+                bounds={bounds}
+                yearNumbers={yearNumbers}
+                monthsWithData={monthsWithData}
+                onSelect={updatePeriodQuery}
+              />
               <SearchInput
                 value={search}
                 onChange={setSearch}
                 loading={searchBusy}
-                className="sm:max-w-xs"
+                className="min-w-48 flex-1 sm:max-w-xs"
                 placeholder="Search this period"
                 ariaLabel="Search payments and expenses"
               />
-              <p className="text-[12px] font-medium text-espresso" aria-live="polite">
+              <p className="sr-only" aria-live="polite">
                 {activePeriodText}
               </p>
               <button
@@ -1053,7 +897,7 @@ export default function SalesExpensesPage() {
                 aria-checked={compareEnabled}
                 aria-label="Compare with previous period"
                 onClick={() => updateCompare(!compareEnabled)}
-                className="inline-flex min-h-9 items-center gap-2 rounded-control px-1 text-[12px] font-medium text-warmgray focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+                className="ml-auto inline-flex min-h-9 items-center gap-2 rounded-control px-1 text-[12px] font-medium text-warmgray focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
               >
                 <span className={cn(
                   'relative inline-block h-5 w-9 shrink-0 overflow-hidden rounded-full border transition-colors duration-200',
@@ -1066,7 +910,6 @@ export default function SalesExpensesPage() {
                 </span>
                 Compare with previous period
               </button>
-            </div>
           </div>
 
         </Card>

@@ -12,7 +12,9 @@ import {
 } from 'lucide-react'
 import { AlertSolid, FilterLineIcon, PackageSolid, SearchSolid, WalletSolid } from '@/components/ui/solid-icons'
 import { PageHeader, Avatar } from '@/components/layout/page-header'
-import { DatePicker } from '@/components/DatePicker'
+import { Popover } from '@/components/ui/popover'
+import { RangeCalendar } from '@/components/ui/range-calendar'
+import { formatDateRange } from '@/utils/date-range'
 import { Card, Table, TBody, TD, TH, THead, TR } from '@/components/ui/card'
 import { Badge, StatusBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -50,6 +52,7 @@ import {
   TABLE_PAGE_SIZE,
 } from '@/lib/constants'
 import { printOrderReceipt } from '@/utils/receipt'
+import { addDays, monthBounds, toDateKey } from '@/utils/dates'
 import { formatDate, formatTime, formatPeso } from '@/utils/format'
 import { formatAge } from '@/utils/age'
 import { statusLabel } from '@/utils/strings'
@@ -78,6 +81,35 @@ const SORT_OPTIONS = [
   { value: 'highest-balance', label: 'Highest balance' },
   { value: 'oldest-unpaid', label: 'Oldest unpaid' },
 ]
+
+const DATE_PRESETS = [
+  { value: 'any', label: 'Any time' },
+  { value: 'today', label: 'Today' },
+  { value: 'last-7', label: 'Last 7 days' },
+  { value: 'last-30', label: 'Last 30 days' },
+  { value: 'this-month', label: 'This month' },
+  { value: 'custom', label: 'Custom…' },
+]
+
+function datePresetBounds(value) {
+  const today = new Date()
+  const todayKey = toDateKey(today)
+  if (value === 'today') return { from: todayKey, to: todayKey }
+  if (value === 'last-7') return { from: toDateKey(addDays(today, -6)), to: todayKey }
+  if (value === 'last-30') return { from: toDateKey(addDays(today, -29)), to: todayKey }
+  if (value === 'this-month') return { from: monthBounds(today.getFullYear(), today.getMonth()).from, to: todayKey }
+  return null
+}
+
+/** Which quick pick the URL's from/to match, 'custom' for anything else. */
+function datePresetFor(from, to) {
+  if (!from && !to) return null
+  const match = DATE_PRESETS.find((preset) => {
+    const bounds = datePresetBounds(preset.value)
+    return bounds && bounds.from === from && bounds.to === to
+  })
+  return match?.value ?? 'custom'
+}
 
 const OVERDUE_AFTER_DAYS = 30
 const MODULE_NOW = Date.now()
@@ -197,7 +229,7 @@ const FILTER_DOTS = {
 
 function FilterSection({ title, children }) {
   return (
-    <section className="space-y-2.5">
+    <section className="space-y-2">
       <h3 className="font-sans text-[11px] leading-normal font-semibold tracking-wider text-warmgray uppercase">{title}</h3>
       {children}
     </section>
@@ -206,7 +238,7 @@ function FilterSection({ title, children }) {
 
 function FilterChips({ label, options, selected, onChange, getCount }) {
   return (
-    <div role="group" aria-label={`${label} filters`} className="flex flex-wrap gap-2">
+    <div role="group" aria-label={`${label} filters`} className="flex flex-wrap gap-1.5">
       {options.map((option) => {
         const active = selected === option.value
         const dot = FILTER_DOTS[option.value]
@@ -218,7 +250,7 @@ function FilterChips({ label, options, selected, onChange, getCount }) {
             aria-pressed={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              'inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 text-[13px] font-semibold transition-colors',
+              'inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-semibold transition-colors',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
               active
                 ? 'border-espresso bg-espresso text-surface'
@@ -423,6 +455,8 @@ export default function OrdersPage() {
   const [voidingBusy, setVoidingBusy] = useState(false)
   const [page, setPage] = useState(1)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [customDatesOpen, setCustomDatesOpen] = useState(false)
+  const filtersButtonRef = useRef(null)
 
   const orders = useAsync(
     () => listOrders(deferredSearch, 'ALL', 'ALL'),
@@ -586,7 +620,31 @@ export default function OrdersPage() {
     setSearchParams(next, { replace: true })
   }
 
+  const todayKey = toDateKey(MODULE_NOW)
+  const activeDatePreset = datePresetFor(dateFrom, dateTo)
+  const showCustomDates = customDatesOpen || activeDatePreset === 'custom'
+
+  const updateDates = (from, to) => {
+    const next = new URLSearchParams(searchParams)
+    if (from) next.set('from', from)
+    else next.delete('from')
+    if (to) next.set('to', to)
+    else next.delete('to')
+    setSearchParams(next, { replace: true })
+  }
+
+  const chooseDatePreset = (value) => {
+    if (value === 'custom') {
+      setCustomDatesOpen(true)
+      return
+    }
+    setCustomDatesOpen(false)
+    const bounds = datePresetBounds(value)
+    updateDates(bounds?.from, bounds?.to)
+  }
+
   const resetDrawerFilters = () => {
+    setCustomDatesOpen(false)
     const next = new URLSearchParams(searchParams)
     for (const key of ['status', 'payment', 'from', 'to', 'sort']) next.delete(key)
     setSearchParams(next, { replace: true })
@@ -781,8 +839,9 @@ export default function OrdersPage() {
             />
 
             <button
+              ref={filtersButtonRef}
               type="button"
-              onClick={() => setFiltersOpen(true)}
+              onClick={() => setFiltersOpen((open) => !open)}
               aria-haspopup="dialog"
               aria-expanded={filtersOpen}
               className={cn(
@@ -834,10 +893,10 @@ export default function OrdersPage() {
                     setSearchParams(next, { replace: true })
                   }}
                 >
-                  {dateFrom && dateTo
-                    ? `${formatDate(dateFrom)} – ${formatDate(dateTo)}`
+                  {activeDatePreset && activeDatePreset !== 'custom'
+                    ? DATE_PRESETS.find((preset) => preset.value === activeDatePreset)?.label
                     : dateFrom
-                      ? `From ${formatDate(dateFrom)}`
+                      ? formatDateRange(dateFrom, dateTo || dateFrom)
                       : `Until ${formatDate(dateTo)}`}
                 </ActiveFilterPill>
               )}
@@ -857,84 +916,88 @@ export default function OrdersPage() {
           )}
         </div>
 
-        <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
-          <SheetContent
-            title="Filter orders"
-            description="Narrow the list by payment, status, and order date."
-            className="sm:max-w-110"
-            footer={
-              <>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={resetDrawerFilters}
-                  disabled={activeFilterCount === 0}
-                  className="mr-auto"
-                >
-                  Reset
-                </Button>
-                <Button type="button" size="sm" onClick={() => setFiltersOpen(false)}>
-                  Show {total} {total === 1 ? 'order' : 'orders'}
-                </Button>
-              </>
-            }
-          >
-            <div className={cn('space-y-7 transition-opacity duration-150', searchBusy && 'opacity-60')}>
-              <FilterSection title="Payment">
-                <FilterChips
-                  label="Payment"
-                  options={PAYMENT_FILTER_OPTIONS}
-                  selected={paymentFilter}
-                  onChange={(value) => updateQuery('payment', value, 'ALL')}
-                  getCount={(value) => paymentCounts[value] ?? 0}
-                />
-              </FilterSection>
+        <Popover
+          open={filtersOpen}
+          onOpenChange={setFiltersOpen}
+          anchorRef={filtersButtonRef}
+          label="Filter orders"
+          width={showCustomDates ? 780 : 440}
+          footer={
+            <>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={resetDrawerFilters}
+                disabled={activeFilterCount === 0}
+                className="mr-auto"
+              >
+                Reset
+              </Button>
+              <Button type="button" size="sm" onClick={() => setFiltersOpen(false)}>
+                Show {total} {total === 1 ? 'order' : 'orders'}
+              </Button>
+            </>
+          }
+        >
+          <div className="flex flex-col sm:flex-row">
+          <div className={cn('min-w-0 flex-1 space-y-4 p-4 sm:p-5 transition-opacity duration-150', searchBusy && 'opacity-60')}>
+            <FilterSection title="Payment">
+              <FilterChips
+                label="Payment"
+                options={PAYMENT_FILTER_OPTIONS}
+                selected={paymentFilter}
+                onChange={(value) => updateQuery('payment', value, 'ALL')}
+                getCount={(value) => paymentCounts[value] ?? 0}
+              />
+            </FilterSection>
 
-              <FilterSection title="Order status">
-                <FilterChips
-                  label="Status"
-                  options={STATUS_FILTER_OPTIONS}
-                  selected={status}
-                  onChange={(value) => updateQuery('status', value, 'ALL')}
-                  getCount={(value) => statusCounts[value] ?? 0}
-                />
-              </FilterSection>
+            <FilterSection title="Order status">
+              <FilterChips
+                label="Status"
+                options={STATUS_FILTER_OPTIONS}
+                selected={status}
+                onChange={(value) => updateQuery('status', value, 'ALL')}
+                getCount={(value) => statusCounts[value] ?? 0}
+              />
+            </FilterSection>
 
-              <FilterSection title="Sort by">
-                <FilterChips
-                  label="Sort"
-                  options={SORT_OPTIONS}
-                  selected={sort}
-                  onChange={(value) => updateQuery('sort', value, 'newest')}
-                />
-              </FilterSection>
+            <FilterSection title="Sort by">
+              <FilterChips
+                label="Sort"
+                options={SORT_OPTIONS}
+                selected={sort}
+                onChange={(value) => updateQuery('sort', value, 'newest')}
+              />
+            </FilterSection>
 
-              <FilterSection title="Order date">
-                <div className="grid grid-cols-2 gap-3">
-                  <DatePicker
-                    id="orders-date-from"
-                    label="From"
-                    required={false}
-                    value={dateFrom}
-                    maxDate={dateTo || undefined}
-                    onChange={(date) => updateQuery('from', date)}
-                    aria-label="Orders from date"
-                  />
-                  <DatePicker
-                    id="orders-date-to"
-                    label="To"
-                    required={false}
-                    value={dateTo}
-                    minDate={dateFrom || undefined}
-                    onChange={(date) => updateQuery('to', date)}
-                    aria-label="Orders to date"
-                  />
-                </div>
-              </FilterSection>
+            <FilterSection title="Order date">
+              <FilterChips
+                label="Order date"
+                options={DATE_PRESETS}
+                selected={showCustomDates ? 'custom' : activeDatePreset ?? 'any'}
+                onChange={chooseDatePreset}
+              />
+            </FilterSection>
+          </div>
+
+          {/* Custom dates open in a column beside the filters (below on phones). */}
+          {showCustomDates && (
+            <div className="border-t border-champagne bg-ivory/50 p-4 sm:w-85 sm:shrink-0 sm:border-t-0 sm:border-l sm:p-5">
+              <p className="mb-1 text-[11px] font-semibold tracking-wider text-warmgray uppercase">Order dates</p>
+              <p className="mb-3 text-[13px] font-semibold text-espresso">
+                {dateFrom ? formatDateRange(dateFrom, dateTo || dateFrom) : 'Pick the first day'}
+              </p>
+              <RangeCalendar
+                from={dateFrom || undefined}
+                to={dateTo || undefined}
+                maxDate={todayKey}
+                onChange={({ from, to }) => updateDates(from, to)}
+              />
             </div>
-          </SheetContent>
-        </Sheet>
+          )}
+          </div>
+        </Popover>
 
         <div
           aria-busy={searchBusy || orders.loading || undefined}

@@ -13,7 +13,6 @@ import {
   PatientsNavIcon,
   SalesNavIcon,
   SearchLineIcon,
-  SidebarLineIcon,
   SignOutLineIcon,
   SunLineIcon,
 } from '@/components/ui/solid-icons'
@@ -90,7 +89,7 @@ function NavItem({ to, label, icon: Icon, expanded, onNavigate, userId }) {
   )
 }
 
-/** Patient search in the header. "/" focuses it from anywhere on the page. */
+/** Patient search in the header: jumps to the matching patients. */
 function HeaderSearch({ inputRef, onDone, className }) {
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
@@ -124,7 +123,6 @@ function HeaderSearch({ inputRef, onDone, className }) {
         aria-label="Search patients"
         className="app-topbar-search-input"
       />
-      <kbd className="app-topbar-search-key" aria-hidden="true">/</kbd>
     </form>
   )
 }
@@ -137,20 +135,7 @@ export function AppShell() {
 
   const confirm = useConfirm()
   const resultDialog = useResultDialog()
-  const {
-    expanded,
-    pinned,
-    isMobile,
-    isTablet,
-    isDesktop,
-    handlePointerEnter,
-    handlePointerLeave,
-    handleFocus,
-    handleBlur,
-    toggle,
-    togglePin,
-    close,
-  } = useSidebar()
+  const { expanded, isMobile, isTablet, toggle, close } = useSidebar()
   const sidebarRef = useRef(null)
   const mainRef = useRef(null)
   const searchRef = useRef(null)
@@ -183,13 +168,11 @@ export function AppShell() {
 
     const handlePointerDown = (event) => {
       if (sidebarRef.current?.contains(event.target)) return
-      if (pinned && isDesktop) return
-      close(false)
+      close()
     }
     const handleKeyDown = (event) => {
       if (event.key !== 'Escape') return
-      if (pinned && isDesktop) return
-      close(false)
+      close()
     }
 
     document.addEventListener('pointerdown', handlePointerDown)
@@ -198,7 +181,7 @@ export function AppShell() {
       document.removeEventListener('pointerdown', handlePointerDown)
       document.removeEventListener('keydown', handleKeyDown)
     }
-  }, [close, expanded, pinned, isDesktop])
+  }, [close, expanded])
 
   // On tablet and desktop the page scrolls inside the panel, not the window:
   // start each page at its top, and give the header a shadow once scrolled.
@@ -209,24 +192,7 @@ export function AppShell() {
     setScrolled(false)
   }, [pathname])
 
-  // "/" jumps to patient search unless the user is already typing somewhere.
-  useEffect(() => {
-    const handleKeyDown = (event) => {
-      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return
-      const target = event.target
-      if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return
-      if (document.querySelector('[role="dialog"]')) return
-      event.preventDefault()
-      if (isMobile) setMobileSearchOpen(true)
-      requestAnimationFrame(() => searchRef.current?.focus())
-    }
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [isMobile])
-
-  const handleNavigate = () => {
-    if (!isDesktop) close(true)
-  }
+  const handleNavigate = () => close()
 
   const openMobileSearch = () => {
     setMobileSearchOpen((open) => !open)
@@ -269,15 +235,12 @@ export function AppShell() {
   }
 
   return (
-    <div
-      className="app-shell-root min-h-dvh"
-      data-sidebar-pinned={pinned ? 'true' : 'false'}
-    >
+    <div className="app-shell-root min-h-dvh">
       {/* Backdrop: shown on mobile and tablet (both use overlay, not push). */}
       {(isMobile || isTablet) && expanded && (
         <div
           className="sidebar-backdrop fixed inset-0 z-45 bg-espresso/50 backdrop-blur-xs transition-opacity duration-200"
-          onClick={() => close(false)}
+          onClick={close}
           aria-hidden="true"
         />
       )}
@@ -286,48 +249,20 @@ export function AppShell() {
         ref={sidebarRef}
         id="app-sidebar"
         aria-label="Application sidebar"
-        onPointerEnter={handlePointerEnter}
-        onPointerLeave={handlePointerLeave}
-        onFocus={handleFocus}
-        onBlur={handleBlur}
-        className={cn(
-          'sidebar-rail',
-          expanded && 'sidebar-rail-expanded',
-          pinned && 'sidebar-rail-pinned',
-        )}
+        className={cn('sidebar-rail', expanded && 'sidebar-rail-expanded')}
       >
         <div className="sidebar-brand-row">
+          <NavLink to="/today" onClick={handleNavigate} className="sidebar-brand-toggle" aria-label={`${APP_NAME} home`}>
+            <BrandMark compact={!expanded} />
+          </NavLink>
           <button
             type="button"
-            className="sidebar-brand-toggle"
-            onClick={toggle}
-            aria-label={expanded ? 'Collapse sidebar' : 'Expand sidebar'}
-            aria-expanded={expanded}
-            aria-controls="sidebar-primary-navigation"
+            className="sidebar-close-toggle"
+            onClick={close}
+            aria-label="Close menu"
           >
-            <BrandMark compact={!expanded} />
+            <CloseLineIcon className="size-4.5" />
           </button>
-          {isDesktop ? (
-            <button
-              type="button"
-              className="sidebar-pin-toggle"
-              onClick={togglePin}
-              aria-label={pinned ? 'Unpin sidebar' : 'Keep sidebar open'}
-              aria-pressed={pinned}
-              title={pinned ? 'Unpin sidebar' : 'Keep sidebar open'}
-            >
-              <SidebarLineIcon className="size-4.5" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="sidebar-close-toggle"
-              onClick={() => close(false)}
-              aria-label="Close sidebar"
-            >
-              <CloseLineIcon className="size-4.5" />
-            </button>
-          )}
         </div>
 
         <nav id="sidebar-primary-navigation" aria-label="Primary navigation" className="sidebar-primary-navigation">
