@@ -13,6 +13,7 @@ import {
   PatientsNavIcon,
   SalesNavIcon,
   SearchLineIcon,
+  SidebarLineIcon,
   SignOutLineIcon,
   SunLineIcon,
 } from '@/components/ui/solid-icons'
@@ -135,7 +136,7 @@ export function AppShell() {
 
   const confirm = useConfirm()
   const resultDialog = useResultDialog()
-  const { expanded, isMobile, isTablet, toggle, close } = useSidebar()
+  const { expanded, desktopOpen, isMobile, isTablet, isDesktop, toggle, close } = useSidebar()
   const sidebarRef = useRef(null)
   const mainRef = useRef(null)
   const searchRef = useRef(null)
@@ -163,8 +164,10 @@ export function AppShell() {
     }
   }, [isMobile, expanded])
 
+  // The phone/tablet drawer closes on an outside tap or Escape. The desktop
+  // rail stays open until its own button closes it.
   useEffect(() => {
-    if (!expanded) return undefined
+    if (!expanded || isDesktop) return undefined
 
     const handlePointerDown = (event) => {
       if (sidebarRef.current?.contains(event.target)) return
@@ -181,7 +184,7 @@ export function AppShell() {
       document.removeEventListener('pointerdown', handlePointerDown)
       document.removeEventListener('keydown', handleKeyDown)
     }
-  }, [close, expanded])
+  }, [close, expanded, isDesktop])
 
   // On tablet and desktop the page scrolls inside the panel, not the window:
   // start each page at its top, and give the header a shadow once scrolled.
@@ -235,7 +238,7 @@ export function AppShell() {
   }
 
   return (
-    <div className="app-shell-root min-h-dvh">
+    <div className="app-shell-root min-h-dvh" data-sidebar-open={desktopOpen ? 'true' : 'false'}>
       {/* Backdrop: shown on mobile and tablet (both use overlay, not push). */}
       {(isMobile || isTablet) && expanded && (
         <div
@@ -270,6 +273,22 @@ export function AppShell() {
             <NavItem key={item.to} {...item} expanded={expanded} onNavigate={handleNavigate} userId={userId} />
           ))}
         </nav>
+
+        {/* Desktop open/close control, pinned to the bottom of the rail. */}
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={desktopOpen ? 'Close sidebar' : 'Open sidebar'}
+          aria-expanded={desktopOpen}
+          aria-controls="sidebar-primary-navigation"
+          className="sidebar-nav-item sidebar-collapse-toggle"
+        >
+          <span className="sidebar-icon-box" aria-hidden="true">
+            <SidebarLineIcon className="sidebar-nav-icon" />
+          </span>
+          <span className="sidebar-nav-label" aria-hidden="true">Close sidebar</span>
+          <span className="sidebar-tooltip" aria-hidden="true">Open sidebar</span>
+        </button>
       </aside>
 
       <div className="app-panel">

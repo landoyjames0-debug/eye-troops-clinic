@@ -236,13 +236,12 @@ function FilterSection({ title, children }) {
   )
 }
 
-function FilterChips({ label, options, selected, onChange, getCount }) {
+function FilterChips({ label, options, selected, onChange }) {
   return (
     <div role="group" aria-label={`${label} filters`} className="flex flex-wrap gap-1.5">
       {options.map((option) => {
         const active = selected === option.value
         const dot = FILTER_DOTS[option.value]
-        const count = getCount?.(option.value)
         return (
           <button
             key={option.value}
@@ -250,34 +249,31 @@ function FilterChips({ label, options, selected, onChange, getCount }) {
             aria-pressed={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              'inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-semibold transition-colors',
+              'inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
               active
-                ? 'border-espresso bg-espresso text-surface'
-                : 'border-champagne bg-surface text-espresso hover:border-gold/60 hover:bg-gold-light/50',
+                ? 'border-gold bg-gold-light font-semibold text-espresso'
+                : 'border-champagne bg-transparent text-warmgray hover:border-gold/50 hover:text-espresso',
             )}
           >
-            {dot && (
-              <span
-                className={cn('size-2 shrink-0 rounded-full', dot, active && 'ring-2 ring-surface/60')}
-                aria-hidden="true"
-              />
+            {active ? (
+              <CheckIcon className="-ml-0.5 size-3.5 shrink-0 text-gold-dark" aria-hidden="true" />
+            ) : (
+              dot && <span className={cn('size-2 shrink-0 rounded-full', dot)} aria-hidden="true" />
             )}
             {option.label}
-            {count !== undefined && (
-              <span
-                className={cn(
-                  'tabular min-w-5 rounded-full px-1.5 py-px text-center text-[11px] font-semibold',
-                  active ? 'bg-surface/20 text-surface' : 'bg-ivory text-warmgray',
-                )}
-              >
-                {count}
-              </span>
-            )}
           </button>
         )
       })}
     </div>
+  )
+}
+
+function CheckIcon(props) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="m3.5 8.5 3 3 6-7" />
+    </svg>
   )
 }
 
@@ -474,32 +470,6 @@ export default function OrdersPage() {
   const dateOrders = useMemo(
     () => (orders.data ?? []).filter((order) => dateMatches(order, dateFrom, dateTo)),
     [dateFrom, dateTo, orders.data],
-  )
-
-  const statusCounts = useMemo(
-    () => Object.fromEntries(
-      STATUS_FILTER_OPTIONS.map((option) => [
-        option.value,
-        dateOrders.filter((order) =>
-          (option.value === 'ALL' || order.status === option.value) &&
-          paymentMatches(order, paymentFilter),
-        ).length,
-      ]),
-    ),
-    [dateOrders, paymentFilter],
-  )
-
-  const paymentCounts = useMemo(
-    () => Object.fromEntries(
-      PAYMENT_FILTER_OPTIONS.map((option) => [
-        option.value,
-        dateOrders.filter((order) =>
-          (status === 'ALL' || order.status === status) &&
-          paymentMatches(order, option.value),
-        ).length,
-      ]),
-    ),
-    [dateOrders, status],
   )
 
   const filteredOrders = useMemo(
@@ -935,7 +905,7 @@ export default function OrdersPage() {
                 Reset
               </Button>
               <Button type="button" size="sm" onClick={() => setFiltersOpen(false)}>
-                Show {total} {total === 1 ? 'order' : 'orders'}
+                {total === 0 ? 'Done' : `Show ${total} ${total === 1 ? 'order' : 'orders'}`}
               </Button>
             </>
           }
@@ -948,7 +918,6 @@ export default function OrdersPage() {
                 options={PAYMENT_FILTER_OPTIONS}
                 selected={paymentFilter}
                 onChange={(value) => updateQuery('payment', value, 'ALL')}
-                getCount={(value) => paymentCounts[value] ?? 0}
               />
             </FilterSection>
 
@@ -958,7 +927,6 @@ export default function OrdersPage() {
                 options={STATUS_FILTER_OPTIONS}
                 selected={status}
                 onChange={(value) => updateQuery('status', value, 'ALL')}
-                getCount={(value) => statusCounts[value] ?? 0}
               />
             </FilterSection>
 

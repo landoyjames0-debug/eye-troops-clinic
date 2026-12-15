@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Mail, Phone, Shield, UserRound, Users } from 'lucide-react'
+import { Mail, Phone, ShieldCheck, UserRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { AuthBrandPanel } from '@/components/auth/brand-panel'
+import { AuthFormHeader, AuthLayout } from '@/components/auth/auth-layout'
 import { useResultDialog } from '@/hooks/use-result-dialog'
 import { classifyConnectivityFailure, toAppError } from '@/utils/errors'
 
@@ -13,18 +13,6 @@ const INITIAL_VALUES = {
   fullName: '',
   email: '',
   phone: '',
-}
-
-const SIGNUP_COPY = {
-  eyebrow: 'JOIN THE EYE TROOPS TEAM',
-  headline: 'Your team. Your patients. One clear view.',
-  description:
-    'Create your staff account to start managing patient records, orders, and daily clinic activity with the rest of the team.',
-  features: [
-    { icon: UserRound, label: 'Quick setup, ready in minutes' },
-    { icon: Users, label: 'Role-based access for every staff member' },
-    { icon: Shield, label: 'Patient and payment data kept private and secure' },
-  ],
 }
 
 function validateField(field, value) {
@@ -133,125 +121,74 @@ export default function SignUpPage() {
   }
 
   return (
-    <div className="login-page relative min-h-dvh overflow-hidden">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-0 bg-linear-to-br from-gold-light via-ivory to-champagne/50" />
-      </div>
+    <AuthLayout
+      headline={<>One clear view<br />for the whole team.</>}
+      description="Create your staff account to manage patient records, orders and the day's work with the team."
+    >
+      <AuthFormHeader badge="New staff" title="Create an account" subtitle="It only takes a few details." />
 
-      <div className="login-shell relative z-10">
-        <AuthBrandPanel
-          eyebrow={SIGNUP_COPY.eyebrow}
-          headline={SIGNUP_COPY.headline}
-          description={SIGNUP_COPY.description}
-          features={SIGNUP_COPY.features}
+      <form onSubmit={handleSubmit} className="auth-form" noValidate>
+        <Input
+          id="signup-full-name"
+          name="fullName"
+          label="Full name"
+          type="text"
+          autoComplete="name"
+          placeholder="Juan Dela Cruz"
+          leading={<UserRound className="size-4.25" strokeWidth={1.8} />}
+          value={values.fullName}
+          onChange={handleChange}
+          onBlur={handleBlur}
+          error={errors.fullName}
+          minLength={2}
+          autoFocus
+          className="auth-input"
         />
 
-        <section className="login-form-panel relative flex flex-1 items-center justify-center px-4 sm:px-8 lg:px-12 xl:px-20">
-          <div className="relative w-full max-w-[27rem] sm:max-w-110">
-            <div className="login-card overflow-hidden rounded-3xl border border-champagne/80 bg-surface/95 shadow-raised backdrop-blur-sm">
-              <div className="login-card-accent h-1 bg-linear-to-r from-gold-light via-gold to-gold-dark" aria-hidden="true" />
+        <Input
+          id="signup-email"
+          name="email"
+          label="Email address"
+          type="email"
+          autoComplete="email"
+          placeholder="you@example.com"
+          leading={<Mail className="size-4.25" strokeWidth={1.8} />}
+          value={values.email}
+          onChange={handleChange}
+          onBlur={handleBlur}
+          error={errors.email}
+          className="auth-input"
+        />
 
-              <div className="login-card-content p-6 sm:p-8">
-                <div className="mb-6 flex items-center gap-3 border-b border-champagne/70 pb-5">
-                  <span className="login-staff-icon flex size-11 items-center justify-center rounded-xl bg-gold-light text-gold-dark">
-                    <Shield className="size-5" strokeWidth={1.8} aria-hidden="true" />
-                  </span>
-                  <div>
-                    <p className="login-staff-label text-[11px] font-semibold tracking-wide uppercase">
-                      Create an account
-                    </p>
-                    <p className="login-staff-caption text-[13px] text-warmgray">
-                      Sign up to get started
-                    </p>
-                  </div>
-                </div>
+        <Input
+          id="signup-phone"
+          name="phone"
+          label="Phone number"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          placeholder="09171234567"
+          leading={<Phone className="size-4.25" strokeWidth={1.8} />}
+          value={values.phone}
+          onChange={handleChange}
+          onBlur={handleBlur}
+          error={errors.phone}
+          className="auth-input"
+        />
 
-                <h1 className="login-form-title font-display text-[28px] leading-[1.15] font-bold sm:text-[30px]">
-                  Join Eye Troops
-                </h1>
-                <p className="login-form-description mt-1.5 text-sm text-warmgray">
-                  Create your account with a few details.
-                </p>
+        <Button type="submit" loading={submitting} loadingText="Signing up..." className="auth-submit w-full">
+          Create account
+        </Button>
+      </form>
 
-                <form onSubmit={handleSubmit} className="login-form mt-6 space-y-5 sm:mt-8" noValidate>
-                  <Input
-                    id="signup-full-name"
-                    name="fullName"
-                    label="Full Name"
-                    type="text"
-                    autoComplete="name"
-                    placeholder="Enter your full name"
-                    leading={<UserRound className="size-4.25" strokeWidth={1.8} />}
-                    value={values.fullName}
-                    onChange={handleChange}
-                    onBlur={handleBlur}
-                    error={errors.fullName}
-                    required
-                    minLength={2}
-                    className="login-input"
-                  />
+      <p className="auth-switch">
+        Already have an account? <Link to="/login" className="auth-link">Sign in</Link>
+      </p>
 
-                  <Input
-                    id="signup-email"
-                    name="email"
-                    label="Email Address"
-                    type="email"
-                    autoComplete="email"
-                    placeholder="Enter your email address"
-                    leading={<Mail className="size-4.25" strokeWidth={1.8} />}
-                    value={values.email}
-                    onChange={handleChange}
-                    onBlur={handleBlur}
-                    error={errors.email}
-                    required
-                    className="login-input"
-                  />
-
-                  <Input
-                    id="signup-phone"
-                    name="phone"
-                    label="Phone Number"
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="tel"
-                    placeholder="e.g. +14155552671"
-                    leading={<Phone className="size-4.25" strokeWidth={1.8} />}
-                    value={values.phone}
-                    onChange={handleChange}
-                    onBlur={handleBlur}
-                    error={errors.phone}
-                    required
-                    className="login-input"
-                  />
-
-                  <Button
-                    type="submit"
-                    loading={submitting}
-                    loadingText="Signing up..."
-                    className="login-submit w-full"
-                  >
-                    Sign Up
-                  </Button>
-                </form>
-
-                <div className="login-security-note mt-6 flex items-center justify-center gap-2 text-xs text-warmgray">
-                  <Shield className="size-3.5 text-gold-dark/80" strokeWidth={2} aria-hidden="true" />
-                  <span>Your details help us get you started.</span>
-                </div>
-                <p className="mt-4 text-center text-[13px] text-warmgray">
-                  Already have an account?{' '}
-                  <Link
-                    to="/login"
-                    className="login-forgot font-semibold text-gold-dark underline-offset-4 hover:underline"
-                  >
-                    Sign in
-                  </Link>
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-      </div>
-    </div>
+      <p className="auth-footnote">
+        <ShieldCheck className="size-3.5" strokeWidth={2} aria-hidden="true" />
+        Authorized clinic personnel only
+      </p>
+    </AuthLayout>
   )
 }
