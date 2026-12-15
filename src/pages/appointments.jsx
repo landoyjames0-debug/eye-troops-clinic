@@ -3,8 +3,6 @@ import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import {
   Ban,
-  CalendarCheck2,
-  CalendarDays,
   Check,
   CircleCheck,
   ChevronDown,
@@ -12,9 +10,8 @@ import {
   Pencil,
   Trash2,
   UserRoundX,
-  Users,
-  UserRound,
 } from 'lucide-react'
+import { CalendarCheckSolid, CalendarSolid, ClockSolid, UserSolid, UsersSolid } from '@/components/ui/solid-icons'
 import { PageHeader, SectionTitle, Avatar, StatTile } from '@/components/layout/page-header'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -508,7 +505,7 @@ export default function AppointmentsPage() {
           contextLabel="UPCOMING"
           label="Booked"
           value={String(bookedCount)}
-          icon={CalendarDays}
+          icon={CalendarSolid}
           tone="gold"
           description="Appointments still on the calendar."
         />
@@ -516,7 +513,7 @@ export default function AppointmentsPage() {
           contextLabel="TODAY"
           label="Today"
           value={String(todayCount)}
-          icon={CalendarCheck2}
+          icon={CalendarCheckSolid}
           tone="neutral"
           description="Visits scheduled for this date."
         />
@@ -524,7 +521,7 @@ export default function AppointmentsPage() {
           contextLabel="ACTIVE"
           label="In flow"
           value={String(activeCount)}
-          icon={Clock3}
+          icon={ClockSolid}
           tone="warning"
           description="Scheduled or arrived."
         />
@@ -532,7 +529,7 @@ export default function AppointmentsPage() {
           contextLabel="FOLLOW-UP"
           label="Follow-ups"
           value={String(followUpCount)}
-          icon={UserRound}
+          icon={UserSolid}
           tone="success"
           description="Patients due for review or check-in."
         />
@@ -540,7 +537,7 @@ export default function AppointmentsPage() {
           contextLabel="SEEN"
           label="Seen"
           value={String(seenCount)}
-          icon={Users}
+          icon={UsersSolid}
           tone="success"
           description="Patients completed today."
         />
@@ -765,7 +762,7 @@ export default function AppointmentsPage() {
               <div className="min-h-72" />
             ) : upcoming.length === 0 ? (
               <EmptyState
-                icon={CalendarCheck2}
+                icon={CalendarCheckSolid}
                 title="No upcoming appointments"
                 description="Appointments for today and later will appear here."
               />

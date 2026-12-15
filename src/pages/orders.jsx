@@ -1,18 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
-  AlertCircle,
   Banknote,
   Ban,
   Check,
   Eye,
-  Package,
-  PackageSearch,
   Pencil,
   Plus,
   Printer,
-  Wallet,
+  X,
 } from 'lucide-react'
+import { AlertSolid, FilterLineIcon, PackageSolid, SearchSolid, WalletSolid } from '@/components/ui/solid-icons'
 import { PageHeader, Avatar } from '@/components/layout/page-header'
 import { DatePicker } from '@/components/DatePicker'
 import { Card, Table, TBody, TD, TH, THead, TR } from '@/components/ui/card'
@@ -21,7 +19,6 @@ import { Button } from '@/components/ui/button'
 import { Pagination } from '@/components/ui/pagination'
 import { EmptyState, ErrorNote, Skeleton, SkeletonRows } from '@/components/ui/feedback'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
-import { Select } from '@/components/Select'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { AddPaymentDialog } from '@/components/orders/add-payment-dialog'
 import { EditOrderDialog } from '@/components/orders/edit-order-dialog'
@@ -84,34 +81,6 @@ const SORT_OPTIONS = [
 
 const OVERDUE_AFTER_DAYS = 30
 const MODULE_NOW = Date.now()
-
-const STATUS_TONES = {
-  [ORDER_STATUS.ORDERED]: {
-    slug: 'ordered',
-    label: 'Ordered',
-    chip: 'border-[var(--color-status-ordered)] bg-[var(--color-status-ordered-bg)] text-[var(--color-status-ordered)]',
-  },
-  [ORDER_STATUS.IN_LAB]: {
-    slug: 'in-lab',
-    label: 'In Lab',
-    chip: 'border-[var(--color-status-in-lab)] bg-[var(--color-status-in-lab-bg)] text-[var(--color-status-in-lab)]',
-  },
-  [ORDER_STATUS.READY_FOR_PICKUP]: {
-    slug: 'ready',
-    label: 'Ready',
-    chip: 'border-[var(--color-status-ready)] bg-[var(--color-status-ready-bg)] text-[var(--color-status-ready)]',
-  },
-  [ORDER_STATUS.CLAIMED]: {
-    slug: 'claimed',
-    label: 'Claimed',
-    chip: 'border-[var(--color-status-claimed)] bg-[var(--color-status-claimed-bg)] text-[var(--color-status-claimed)]',
-  },
-  [ORDER_STATUS.CANCELLED]: {
-    slug: 'cancelled',
-    label: 'Cancelled',
-    chip: 'border-[var(--color-status-cancelled)] bg-[var(--color-status-cancelled-bg)] text-[var(--color-status-cancelled)]',
-  },
-}
 
 function PatientCard({ group, onClick, onEdit }) {
   const statuses = [...new Set(group.orders.map((order) => order.status))]
@@ -213,41 +182,86 @@ function sortOrders(rows, sort) {
   })
 }
 
-function FilterChips({ label, options, selected, onChange, getCount, getTone, busy = false }) {
+// A small dot names each choice's colour; the chips themselves stay neutral
+// so a row of filters never reads as a row of warnings.
+const FILTER_DOTS = {
+  OUTSTANDING: 'bg-warning',
+  PAID: 'bg-success',
+  OVERDUE: 'bg-error',
+  [ORDER_STATUS.ORDERED]: 'bg-[var(--color-status-ordered)]',
+  [ORDER_STATUS.IN_LAB]: 'bg-[var(--color-status-in-lab)]',
+  [ORDER_STATUS.READY_FOR_PICKUP]: 'bg-[var(--color-status-ready)]',
+  [ORDER_STATUS.CLAIMED]: 'bg-[var(--color-status-claimed)]',
+  [ORDER_STATUS.CANCELLED]: 'bg-[var(--color-status-cancelled)]',
+}
+
+function FilterSection({ title, children }) {
   return (
-    <div className={cn('min-w-0 transition-opacity duration-150', busy && 'opacity-60')}>
-      <span className="sr-only">{label}</span>
-      <div
-        role="group"
-        aria-label={`${label} filters`}
-        className="flex min-w-0 flex-nowrap gap-1.5 overflow-x-auto pb-1 scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {options.map((option) => {
-          const active = selected === option.value
-          const tone = getTone?.(option.value)
-          return (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={active}
-              onClick={() => onChange(option.value)}
-              className={cn(
-                'inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1 text-[12px] font-semibold transition-colors',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
-                tone
-                  ? tone.chip
-                  : active
-                    ? 'border-gold bg-gold-light text-gold-dark'
-                    : 'border-champagne bg-surface text-warmgray hover:border-gold/55 hover:text-espresso',
-                active && 'ring-1 ring-current/20',
-              )}
-            >
-              {option.label} <span className="tabular opacity-80">({getCount(option.value)})</span>
-            </button>
-          )
-        })}
-      </div>
+    <section className="space-y-2.5">
+      <h3 className="font-sans text-[11px] leading-normal font-semibold tracking-wider text-warmgray uppercase">{title}</h3>
+      {children}
+    </section>
+  )
+}
+
+function FilterChips({ label, options, selected, onChange, getCount }) {
+  return (
+    <div role="group" aria-label={`${label} filters`} className="flex flex-wrap gap-2">
+      {options.map((option) => {
+        const active = selected === option.value
+        const dot = FILTER_DOTS[option.value]
+        const count = getCount?.(option.value)
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(option.value)}
+            className={cn(
+              'inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 text-[13px] font-semibold transition-colors',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
+              active
+                ? 'border-espresso bg-espresso text-surface'
+                : 'border-champagne bg-surface text-espresso hover:border-gold/60 hover:bg-gold-light/50',
+            )}
+          >
+            {dot && (
+              <span
+                className={cn('size-2 shrink-0 rounded-full', dot, active && 'ring-2 ring-surface/60')}
+                aria-hidden="true"
+              />
+            )}
+            {option.label}
+            {count !== undefined && (
+              <span
+                className={cn(
+                  'tabular min-w-5 rounded-full px-1.5 py-px text-center text-[11px] font-semibold',
+                  active ? 'bg-surface/20 text-surface' : 'bg-ivory text-warmgray',
+                )}
+              >
+                {count}
+              </span>
+            )}
+          </button>
+        )
+      })}
     </div>
+  )
+}
+
+function ActiveFilterPill({ children, onRemove, label }) {
+  return (
+    <span className="inline-flex h-7 items-center gap-1 rounded-full border border-champagne bg-ivory pr-1 pl-2.5 text-[12px] font-medium text-espresso">
+      {children}
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={`Remove ${label} filter`}
+        className="flex size-5 items-center justify-center rounded-full text-warmgray transition-colors hover:bg-champagne hover:text-espresso focus-visible:outline-2 focus-visible:outline-gold"
+      >
+        <X className="size-3" aria-hidden="true" />
+      </button>
+    </span>
   )
 }
 
@@ -408,6 +422,7 @@ export default function OrdersPage() {
   const [voiding, setVoiding] = useState(null)
   const [voidingBusy, setVoidingBusy] = useState(false)
   const [page, setPage] = useState(1)
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   const orders = useAsync(
     () => listOrders(deferredSearch, 'ALL', 'ALL'),
@@ -542,6 +557,13 @@ export default function OrdersPage() {
 
   const searchBusy = searchPending || orders.loading
 
+  // Everything in the Filters drawer (search lives outside it).
+  const activeFilterCount =
+    (paymentFilter !== 'ALL' ? 1 : 0) +
+    (status !== 'ALL' ? 1 : 0) +
+    (sort !== 'newest' ? 1 : 0) +
+    (dateFrom || dateTo ? 1 : 0)
+
   useEffect(() => {
     setPage(1)
   }, [deferredSearch, status, paymentFilter, dateFrom, dateTo, sort])
@@ -561,6 +583,12 @@ export default function OrdersPage() {
     clearSearch()
     const next = new URLSearchParams(searchParams)
     for (const key of ['search', 'status', 'payment', 'from', 'to', 'sort']) next.delete(key)
+    setSearchParams(next, { replace: true })
+  }
+
+  const resetDrawerFilters = () => {
+    const next = new URLSearchParams(searchParams)
+    for (const key of ['status', 'payment', 'from', 'to', 'sort']) next.delete(key)
     setSearchParams(next, { replace: true })
   }
 
@@ -709,7 +737,7 @@ export default function OrdersPage() {
       {orders.data && !orders.error && (
         <div className={cn('grid gap-3 today-animate sm:grid-cols-3 transition-opacity duration-150', searchBusy && 'opacity-60')} style={{ animationDelay: '0ms' }}>
           <MiniStat
-            icon={Package}
+            icon={PackageSolid}
             label="Patients in view"
             value={patientCount}
             tone="neutral"
@@ -722,7 +750,7 @@ export default function OrdersPage() {
             }}
           />
           <MiniStat
-            icon={AlertCircle}
+            icon={AlertSolid}
             label="With balance due"
             value={outstandingCount}
             tone={outstandingCount > 0 ? 'error' : 'success'}
@@ -730,7 +758,7 @@ export default function OrdersPage() {
             onClick={() => updateQuery('payment', 'OUTSTANDING', 'ALL')}
           />
           <MiniStat
-            icon={Wallet}
+            icon={WalletSolid}
             label="Total outstanding"
             value={formatPeso(totalOutstanding)}
             tone={totalOutstanding > 0 ? 'warning' : 'success'}
@@ -752,88 +780,161 @@ export default function OrdersPage() {
               ariaLabel="Search order number, patient name, or CP number"
             />
 
+            <button
+              type="button"
+              onClick={() => setFiltersOpen(true)}
+              aria-haspopup="dialog"
+              aria-expanded={filtersOpen}
+              className={cn(
+                'inline-flex h-11 shrink-0 items-center gap-2 rounded-control border px-3.5 text-[13px] font-semibold transition-colors',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
+                activeFilterCount > 0
+                  ? 'border-espresso bg-espresso text-surface hover:opacity-90'
+                  : 'border-champagne bg-surface text-espresso hover:border-gold/60 hover:bg-gold-light/50',
+              )}
+            >
+              <FilterLineIcon className="size-4.5" />
+              Filters
+              {activeFilterCount > 0 && (
+                <span className="tabular flex size-5 items-center justify-center rounded-full bg-gold text-[11px] font-bold text-white">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+
             {orders.data && !orders.error && (
-              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-gold-light/70 px-2 py-0.5 text-[11px] font-semibold text-gold-dark">
-                <PackageSearch className="size-3.5" strokeWidth={2} aria-hidden="true" />
-                Showing {patientCount} patients · {total} matching orders
+              <span className="ml-auto text-[12px] text-warmgray">
+                <span className="tabular font-semibold text-espresso">{patientCount}</span> patients ·{' '}
+                <span className="tabular font-semibold text-espresso">{total}</span> orders
               </span>
             )}
+          </div>
 
-            {filtersActive && (
-              <Button
+          {(activeFilterCount > 0 || filtersActive) && (
+            <div className="flex flex-wrap items-center gap-1.5" aria-label="Active filters">
+              {paymentFilter !== 'ALL' && (
+                <ActiveFilterPill label="payment" onRemove={() => updateQuery('payment', 'ALL', 'ALL')}>
+                  <span className={cn('size-1.5 rounded-full', FILTER_DOTS[paymentFilter])} aria-hidden="true" />
+                  {PAYMENT_FILTER_OPTIONS.find((option) => option.value === paymentFilter)?.label}
+                </ActiveFilterPill>
+              )}
+              {status !== 'ALL' && (
+                <ActiveFilterPill label="status" onRemove={() => updateQuery('status', 'ALL', 'ALL')}>
+                  <span className={cn('size-1.5 rounded-full', FILTER_DOTS[status])} aria-hidden="true" />
+                  {STATUS_FILTER_OPTIONS.find((option) => option.value === status)?.label}
+                </ActiveFilterPill>
+              )}
+              {(dateFrom || dateTo) && (
+                <ActiveFilterPill
+                  label="date"
+                  onRemove={() => {
+                    const next = new URLSearchParams(searchParams)
+                    next.delete('from')
+                    next.delete('to')
+                    setSearchParams(next, { replace: true })
+                  }}
+                >
+                  {dateFrom && dateTo
+                    ? `${formatDate(dateFrom)} – ${formatDate(dateTo)}`
+                    : dateFrom
+                      ? `From ${formatDate(dateFrom)}`
+                      : `Until ${formatDate(dateTo)}`}
+                </ActiveFilterPill>
+              )}
+              {sort !== 'newest' && (
+                <ActiveFilterPill label="sort" onRemove={() => updateQuery('sort', 'newest', 'newest')}>
+                  Sort: {SORT_OPTIONS.find((option) => option.value === sort)?.label}
+                </ActiveFilterPill>
+              )}
+              <button
                 type="button"
-                variant="ghost"
-                size="sm"
                 onClick={clearFilters}
-                className="h-8 shrink-0 px-2 text-[12px] text-warmgray"
+                className="ml-1 rounded-md px-1.5 py-1 text-[12px] font-semibold text-gold-dark hover:underline focus-visible:outline-2 focus-visible:outline-gold"
               >
-                Clear filters
-              </Button>
-            )}
-          </div>
-
-          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_auto] lg:items-end">
-            <FilterChips
-              label="Payment"
-              options={PAYMENT_FILTER_OPTIONS}
-              selected={paymentFilter}
-              onChange={(value) => updateQuery('payment', value, 'ALL')}
-              getCount={(value) => paymentCounts[value] ?? 0}
-              busy={searchBusy}
-              getTone={(value) => value === 'OVERDUE' ? {
-                chip: 'border-[var(--color-status-cancelled)] bg-[var(--color-status-cancelled-bg)] text-[var(--color-status-cancelled)]',
-              } : null}
-            />
-            <FilterChips
-              label="Status"
-              options={STATUS_FILTER_OPTIONS}
-              selected={status}
-              onChange={(value) => updateQuery('status', value, 'ALL')}
-              getCount={(value) => statusCounts[value] ?? 0}
-              getTone={(value) => STATUS_TONES[value]}
-              busy={searchBusy}
-            />
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-semibold tracking-wide text-warmgray uppercase">Sort</span>
-              <Select
-                value={sort}
-                onChange={(event, nextVal) => {
-                  const selectedVal = nextVal ?? event?.target?.value
-                  if (selectedVal) updateQuery('sort', selectedVal, 'newest')
-                }}
-                aria-label="Sort orders"
-                options={SORT_OPTIONS}
-                className="h-9 min-h-9 min-w-40 px-2.5 text-[12px] font-medium"
-              />
+                Clear all
+              </button>
             </div>
-          </div>
-
-          <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-            <div className="min-w-0">
-              <DatePicker
-                id="orders-date-from"
-                label="From"
-                required={false}
-                value={dateFrom}
-                maxDate={dateTo || undefined}
-                onChange={(date) => updateQuery('from', date)}
-                aria-label="Orders from date"
-              />
-            </div>
-            <div className="min-w-0">
-              <DatePicker
-                id="orders-date-to"
-                label="To"
-                required={false}
-                value={dateTo}
-                minDate={dateFrom || undefined}
-                onChange={(date) => updateQuery('to', date)}
-                aria-label="Orders to date"
-              />
-            </div>
-            <span className="hidden text-[11px] text-warmgray sm:block">Order date range</span>
-          </div>
+          )}
         </div>
+
+        <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
+          <SheetContent
+            title="Filter orders"
+            description="Narrow the list by payment, status, and order date."
+            className="sm:max-w-110"
+            footer={
+              <>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={resetDrawerFilters}
+                  disabled={activeFilterCount === 0}
+                  className="mr-auto"
+                >
+                  Reset
+                </Button>
+                <Button type="button" size="sm" onClick={() => setFiltersOpen(false)}>
+                  Show {total} {total === 1 ? 'order' : 'orders'}
+                </Button>
+              </>
+            }
+          >
+            <div className={cn('space-y-7 transition-opacity duration-150', searchBusy && 'opacity-60')}>
+              <FilterSection title="Payment">
+                <FilterChips
+                  label="Payment"
+                  options={PAYMENT_FILTER_OPTIONS}
+                  selected={paymentFilter}
+                  onChange={(value) => updateQuery('payment', value, 'ALL')}
+                  getCount={(value) => paymentCounts[value] ?? 0}
+                />
+              </FilterSection>
+
+              <FilterSection title="Order status">
+                <FilterChips
+                  label="Status"
+                  options={STATUS_FILTER_OPTIONS}
+                  selected={status}
+                  onChange={(value) => updateQuery('status', value, 'ALL')}
+                  getCount={(value) => statusCounts[value] ?? 0}
+                />
+              </FilterSection>
+
+              <FilterSection title="Sort by">
+                <FilterChips
+                  label="Sort"
+                  options={SORT_OPTIONS}
+                  selected={sort}
+                  onChange={(value) => updateQuery('sort', value, 'newest')}
+                />
+              </FilterSection>
+
+              <FilterSection title="Order date">
+                <div className="grid grid-cols-2 gap-3">
+                  <DatePicker
+                    id="orders-date-from"
+                    label="From"
+                    required={false}
+                    value={dateFrom}
+                    maxDate={dateTo || undefined}
+                    onChange={(date) => updateQuery('from', date)}
+                    aria-label="Orders from date"
+                  />
+                  <DatePicker
+                    id="orders-date-to"
+                    label="To"
+                    required={false}
+                    value={dateTo}
+                    minDate={dateFrom || undefined}
+                    onChange={(date) => updateQuery('to', date)}
+                    aria-label="Orders to date"
+                  />
+                </div>
+              </FilterSection>
+            </div>
+          </SheetContent>
+        </Sheet>
 
         <div
           aria-busy={searchBusy || orders.loading || undefined}
@@ -981,7 +1082,7 @@ export default function OrdersPage() {
           </>
         ) : orders.data?.length === 0 && !filtersActive ? (
           <EmptyState
-            icon={Package}
+            icon={PackageSolid}
             title="No orders yet"
             description="Orders created from a visit will appear here."
             action={
@@ -992,7 +1093,7 @@ export default function OrdersPage() {
           />
         ) : (
           <EmptyState
-            icon={PackageSearch}
+            icon={SearchSolid}
             title="No matching orders"
             description="Try a different search or loosen the status, payment, or date filters."
             action={

@@ -8,9 +8,8 @@ import {
   Receipt,
   Trash2,
   TrendingDown,
-  TrendingUp,
-  Wallet,
 } from 'lucide-react'
+import { BanknoteSolid, ChartBarsSolid, ReceiptSolid } from '@/components/ui/solid-icons'
 import { PageHeader, SectionTitle } from '@/components/layout/page-header'
 import { DatePicker } from '@/components/DatePicker'
 import { Card, Table, TBody, TD, TH, THead, TR } from '@/components/ui/card'
@@ -1079,7 +1078,7 @@ export default function SalesExpensesPage() {
             ) : (
               <>
                 <MiniStat
-                  icon={TrendingUp}
+                  icon={ChartBarsSolid}
                   label={`Cash in · ${paymentCount} payments`}
                   value={formatPesoShort(periodSales)}
                   tone="success"
@@ -1087,7 +1086,7 @@ export default function SalesExpensesPage() {
                   detailTone={comparisonDetails[0].tone}
                 />
                 <MiniStat
-                  icon={TrendingDown}
+                  icon={ReceiptSolid}
                   label={`Cash out · ${expenseCount} entries`}
                   value={formatPesoShort(periodExpensesTotal)}
                   tone="neutral"
@@ -1095,7 +1094,7 @@ export default function SalesExpensesPage() {
                   detailTone={comparisonDetails[1].tone}
                 />
                 <MiniStat
-                  icon={Wallet}
+                  icon={BanknoteSolid}
                   label="Net (sales − expenses)"
                   value={formatPesoShort(net)}
                   tone={net >= 0 ? 'success' : 'error'}
@@ -1108,7 +1107,7 @@ export default function SalesExpensesPage() {
           {!kpiLoading && !periodHasRecords && (
             <div className="border-t border-champagne/70">
               <EmptyState
-                icon={Receipt}
+                icon={ReceiptSolid}
                 title={deferredSearch
                   ? 'No matching records'
                   : `No records for ${range === 'year' && month === 'all' ? year : 'this period'}`}
@@ -1368,7 +1367,7 @@ export default function SalesExpensesPage() {
               </>
             ) : (
               <EmptyState
-                icon={TrendingUp}
+                icon={ChartBarsSolid}
                 title={deferredSearch ? 'No matching payments' : `No payments in ${range === 'year' && month === 'all' ? year : 'this period'}`}
                 description={deferredSearch ? 'Try a different search term.' : 'Payments recorded against orders will show here for the selected period.'}
               />
@@ -1514,7 +1513,7 @@ export default function SalesExpensesPage() {
               </>
             ) : (
               <EmptyState
-                icon={TrendingDown}
+                icon={ReceiptSolid}
                 title={deferredSearch ? 'No matching expenses' : `No expenses in ${range === 'year' && month === 'all' ? year : 'this period'}`}
                 description="Record rent, utilities, and other clinic costs."
                 action={

@@ -4,11 +4,9 @@ import {
   Eye,
   Pencil,
   Plus,
-  UserSearch,
-  Users,
-  AlertCircle,
   Calendar,
 } from 'lucide-react'
+import { AlertSolid, CalendarSolid, SearchSolid, UsersSolid } from '@/components/ui/solid-icons'
 import { PageHeader, Avatar } from '@/components/layout/page-header'
 import { Card, Table, TBody, TD, TH, THead, TR } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -213,7 +211,7 @@ export default function PatientsPage() {
       {patients.data && !patients.error && (
         <div className={cn('grid gap-3 today-animate sm:grid-cols-3 transition-opacity duration-150', searchBusy && 'opacity-60')} style={{ animationDelay: '0ms' }}>
           <MiniStat
-            icon={Users}
+            icon={UsersSolid}
             label="Total patients"
             value={total}
             tone="neutral"
@@ -221,7 +219,7 @@ export default function PatientsPage() {
             onClick={() => setActiveFilter('all')}
           />
           <MiniStat
-            icon={AlertCircle}
+            icon={AlertSolid}
             label="With balance"
             value={withBalance}
             tone={withBalance > 0 ? 'error' : 'success'}
@@ -229,7 +227,7 @@ export default function PatientsPage() {
             onClick={() => setActiveFilter('balance')}
           />
           <MiniStat
-            icon={Calendar}
+            icon={CalendarSolid}
             label="Visited this week"
             value={recentVisits}
             tone="success"
@@ -504,7 +502,7 @@ export default function PatientsPage() {
           </>
         ) : (
           <EmptyState
-            icon={deferredSearch ? UserSearch : Users}
+            icon={deferredSearch ? SearchSolid : UsersSolid}
             title={
               deferredSearch || activeFilter !== 'all'
                 ? `No ${getFilterLabel(activeFilter).toLowerCase()} patients`

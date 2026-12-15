@@ -43,7 +43,6 @@ export function StatTile({
       valueColor: 'text-espresso',
       borderColor: 'border-champagne',
       descColor: 'text-warmgray',
-      accentBar: 'bg-gold',
     },
     success: {
       iconBg: 'bg-gradient-to-br from-success/15 to-success/5',
@@ -51,7 +50,6 @@ export function StatTile({
       valueColor: 'text-success',
       borderColor: 'border-success/20',
       descColor: 'text-warmgray',
-      accentBar: 'bg-success',
     },
     warning: {
       iconBg: 'bg-gradient-to-br from-warning/15 to-warning/5',
@@ -59,7 +57,6 @@ export function StatTile({
       valueColor: 'text-warning',
       borderColor: 'border-warning/20',
       descColor: 'text-warmgray',
-      accentBar: 'bg-warning',
     },
     error: {
       iconBg: 'bg-gradient-to-br from-error/15 to-error/5',
@@ -67,7 +64,6 @@ export function StatTile({
       valueColor: 'text-error',
       borderColor: 'border-error/20',
       descColor: 'text-warmgray',
-      accentBar: 'bg-error',
     },
     gold: {
       iconBg: 'bg-gradient-to-br from-gold-light to-gold/15',
@@ -75,7 +71,6 @@ export function StatTile({
       valueColor: 'text-gold-dark',
       borderColor: 'border-gold/30',
       descColor: 'text-warmgray',
-      accentBar: 'bg-gold',
     },
   }
 
@@ -94,9 +89,6 @@ export function StatTile({
         className,
       )}
     >
-      {/* Colored accent bar at top */}
-      <div className={cn('absolute inset-x-0 top-0 h-0.75', styles.accentBar)} />
-
       <div className="flex items-start justify-between gap-2.5">
         <div className="min-w-0 flex-1">
           {contextLabel && (

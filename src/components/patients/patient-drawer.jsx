@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { Ban, CalendarDays, ClipboardPlus, Clock3, Eye, NotebookPen } from 'lucide-react'
+import { Ban, CalendarDays, ClipboardPlus, Clock3, Eye } from 'lucide-react'
+import { NotebookSolid } from '@/components/ui/solid-icons'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { Badge, StatusBadge } from '@/components/ui/badge'
@@ -168,7 +169,7 @@ export function PatientDrawer({ patientId, cpLabel, onClose, onSelectOrder, onCa
 
               {orders.length === 0 && visits.length === 0 ? (
                 <EmptyState
-                  icon={NotebookPen}
+                  icon={NotebookSolid}
                   title="Nothing recorded yet"
                   description="Visits and orders for this patient will appear here."
                   className="py-10"

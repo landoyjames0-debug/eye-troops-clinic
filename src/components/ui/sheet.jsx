@@ -2,6 +2,11 @@ import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
+// Escape closes an open date picker first, not the modal around it.
+function keepOpenForDatePicker(event) {
+  if (document.querySelector('[data-date-picker-layer]')) event.preventDefault()
+}
+
 /**
  * Right-hand drawer. Used for Patient details and Order details so the
  * underlying list stays visible; on small screens it becomes a full-width
@@ -16,6 +21,7 @@ export function SheetContent({ title, description, children, footer, className }
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="sheet-overlay fixed inset-0 z-50 bg-espresso/40" />
       <DialogPrimitive.Content
+        onEscapeKeyDown={keepOpenForDatePicker}
         className={cn(
           'fixed inset-y-0 right-0 z-50 flex w-full max-w-full sm:max-w-130 flex-col sheet-content',
           'border-l border-champagne bg-surface shadow-pop',

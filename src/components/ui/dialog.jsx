@@ -2,6 +2,11 @@ import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
+// Escape closes an open date picker first, not the modal around it.
+function keepOpenForDatePicker(event) {
+  if (document.querySelector('[data-date-picker-layer]')) event.preventDefault()
+}
+
 export const Dialog = DialogPrimitive.Root
 export const DialogTrigger = DialogPrimitive.Trigger
 export const DialogClose = DialogPrimitive.Close
@@ -56,6 +61,7 @@ export function DialogContent({
         onClick={closeOnOverlayClick ? undefined : (e) => e.preventDefault()}
       />
       <DialogPrimitive.Content
+        onEscapeKeyDown={keepOpenForDatePicker}
         className={cn(contentClasses, sizeClasses[size], className)}
       >
         <header className={headerClasses}>
@@ -109,6 +115,7 @@ export function FullScreenDialogContent({
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className={overlayClasses} />
       <DialogPrimitive.Content
+        onEscapeKeyDown={keepOpenForDatePicker}
         className={cn(
           'fixed inset-0 z-50 flex flex-col',
           'bg-surface border border-champagne',

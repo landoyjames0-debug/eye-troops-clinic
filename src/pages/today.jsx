@@ -2,8 +2,6 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   ArrowUpRight,
-  Banknote,
-  CalendarCheck,
   CalendarPlus,
   Check,
   ChevronDown,
@@ -12,19 +10,14 @@ import {
   ChevronUp,
   Clock,
   Copy,
-  HandCoins,
-  PackageCheck,
   Phone,
   PhoneCall,
   PlusCircle,
-  Receipt,
-  TrendingDown,
-  TrendingUp,
-  Wallet,
   Activity,
   CreditCard,
   Plus,
 } from 'lucide-react'
+import { BanknoteSolid, CalendarCheckSolid, ChartBarsSolid, CoinsSolid, PackageSolid, ReceiptSolid, WalletSolid } from '@/components/ui/solid-icons'
 import { PageHeader, SectionTitle, StatTile, Avatar } from '@/components/layout/page-header'
 import { Card, Table, TBody, TD, TH, THead, TR } from '@/components/ui/card'
 import { Badge, StatusBadge } from '@/components/ui/badge'
@@ -631,7 +624,7 @@ export default function TodayPage() {
               contextLabel="TODAY"
               label="Collected Today"
               value={formatPeso(data?.collectedToday ?? 0)}
-              icon={Wallet}
+              icon={WalletSolid}
               tone="gold"
               description="Payments received today"
               to="/sales-expenses?range=today"
@@ -643,7 +636,7 @@ export default function TodayPage() {
               contextLabel={currentMonth}
               label="Sales This Month"
               value={formatPeso(data?.salesThisMonth ?? 0)}
-              icon={TrendingUp}
+              icon={ChartBarsSolid}
               tone="success"
               description="Current month"
               to="/sales-expenses?range=month"
@@ -655,7 +648,7 @@ export default function TodayPage() {
               contextLabel={currentMonth}
               label="Expenses This Month"
               value={formatPeso(data?.expensesThisMonth ?? 0)}
-              icon={TrendingDown}
+              icon={ReceiptSolid}
               description="Current month"
               to="/sales-expenses?range=month&tab=expenses"
               onMouseEnter={() => prefetchRouteWithDebounce('/sales-expenses', userId, 100)}
@@ -666,7 +659,7 @@ export default function TodayPage() {
               contextLabel={currentMonth}
               label="Month-End Net"
               value={formatPeso(net)}
-              icon={Banknote}
+              icon={BanknoteSolid}
               tone={net >= 0 ? 'success' : 'error'}
               description="Sales minus expenses"
               to="/sales-expenses?range=month&tab=summary"
@@ -696,7 +689,7 @@ export default function TodayPage() {
               contextLabel="OUTSTANDING"
               label="Unpaid Balances"
               value={formatPeso(data?.unpaidBalances ?? 0)}
-              icon={HandCoins}
+              icon={CoinsSolid}
               tone="warning"
               description="Outstanding"
               to="/orders?payment=OUTSTANDING"
@@ -708,7 +701,7 @@ export default function TodayPage() {
               contextLabel="OPERATIONS"
               label="Pickups Due"
               value={String(data?.pickupsDue ?? 0)}
-              icon={PackageCheck}
+              icon={PackageSolid}
               tone={data?.pickupsDue && data.pickupsDue > 0 ? 'warning' : 'neutral'}
               description={
                 data?.pickupsDue && data.pickupsDue > 0 ? 'Ready for pickup' : 'No pickups due'
@@ -722,7 +715,7 @@ export default function TodayPage() {
               contextLabel="FOLLOW-UP"
               label="Follow-ups Due"
               value={followUpCounts.error ? '–' : String(followUpCounts.data?.all ?? data?.followUpsDue ?? 0)}
-              icon={CalendarCheck}
+              icon={CalendarCheckSolid}
               tone={!followUpCounts.error && (followUpCounts.data?.all ?? data?.followUpsDue ?? 0) > 0 ? 'success' : 'neutral'}
               description={
                 followUpCounts.error
@@ -845,7 +838,7 @@ export default function TodayPage() {
               </>
             ) : (
               <EmptyState
-                icon={CalendarCheck}
+                icon={CalendarCheckSolid}
                 title="No activity yet today"
                 description="New visits, payments and status changes will appear here as the day goes on."
               />
@@ -899,7 +892,7 @@ export default function TodayPage() {
               </>
             ) : (
               <EmptyState
-                icon={Receipt}
+                icon={PackageSolid}
                 title="Nothing waiting"
                 description="Orders marked ready for pickup will be listed here."
               />
@@ -1044,7 +1037,7 @@ export default function TodayPage() {
               </>
             ) : (
               <EmptyState
-                icon={CalendarCheck}
+                icon={CalendarCheckSolid}
                 title="No follow-ups queued"
                 description="Patients who need a review, check-up, or pickup call will appear here."
                 action={(
@@ -1112,7 +1105,7 @@ export default function TodayPage() {
             </Link>
           ) : (
             <EmptyState
-              icon={Banknote}
+              icon={BanknoteSolid}
               title="No payments received yet"
               description="Payments recorded today are grouped here by method."
             />

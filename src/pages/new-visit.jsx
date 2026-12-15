@@ -16,6 +16,7 @@ import {
   UserRound,
   X,
 } from 'lucide-react'
+import { BanknoteSolid, ClipboardSolid, GlassesSolid, UserSolid } from '@/components/ui/solid-icons'
 import { PageHeader, SectionTitle, Avatar } from '@/components/layout/page-header'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -639,18 +640,18 @@ export default function NewVisitPage() {
         <FlowStepper />
         <div className="grid gap-3 sm:grid-cols-3">
           <ContextStat
-            icon={UserRound}
+            icon={UserSolid}
             label="Patient for this visit"
             value={patientContextLabel}
             tone={mode === 'existing' && !patientId ? 'warning' : 'neutral'}
           />
           <ContextStat
-            icon={ClipboardList}
+            icon={ClipboardSolid}
             label="Order total"
             value={hasOrder ? formatPeso(orderTotal) : includeOrder ? 'Add items' : 'No order'}
           />
           <ContextStat
-            icon={Banknote}
+            icon={BanknoteSolid}
             label={hasOrder ? 'Balance after payment' : 'Payment'}
             value={hasOrder ? formatPeso(balanceDue) : includeOrder ? 'Add items' : 'Not applicable'}
             tone={hasOrder && balanceDue > 0 ? 'error' : 'neutral'}
@@ -1068,7 +1069,7 @@ export default function NewVisitPage() {
 
             {items.length === 0 ? (
               <EmptyState
-                icon={Glasses}
+                icon={GlassesSolid}
                 title="No items added yet"
                 description="Add glasses, lenses, or services to build this visit’s order."
                 action={

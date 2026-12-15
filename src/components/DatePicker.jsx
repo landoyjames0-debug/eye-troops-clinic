@@ -51,6 +51,7 @@ export function DatePicker({
   const maxDateKey = normalizeDateKey(maxDate)
   const describedBy = [externalDescribedBy, error ? `${id}-error` : null].filter(Boolean).join(' ') || undefined
   const [open, setOpen] = useState(false)
+  const [portalHost, setPortalHost] = useState(null)
   const [selectingYear, setSelectingYear] = useState(false)
   const [manualPart, setManualPart] = useState(null)
   const initialDateKey = clampDateKey(
@@ -75,7 +76,12 @@ export function DatePicker({
     const handlePointerDown = (event) => {
       if (!rootRef.current?.contains(event.target) && !panelRef.current?.contains(event.target)) setOpen(false)
     }
-    const handleViewportChange = () => setOpen(false)
+    // The page moving under the popup closes it; the popup's own scrolling
+    // (a short popup scrolls to the focused day) must not.
+    const handleViewportChange = (event) => {
+      if (panelRef.current?.contains(event.target)) return
+      setOpen(false)
+    }
     document.addEventListener('pointerdown', handlePointerDown)
     window.addEventListener('scroll', handleViewportChange, true)
     window.addEventListener('resize', handleViewportChange)
@@ -179,14 +185,34 @@ export function DatePicker({
     setVisibleMonth(atNoon(initialKey))
     setFocusedDate(initialKey)
     const rect = triggerRef.current?.getBoundingClientRect()
+    // Inside a modal (dialog or drawer) the calendar renders into it: a modal
+    // blocks clicks and focus everywhere outside itself. A transformed host
+    // (a centred dialog) moves the origin of fixed positioning to its corner.
+    const host = triggerRef.current?.closest('[role="dialog"]') ?? null
+    let originLeft = 0
+    let originTop = 0
+    let originBottom = window.innerHeight
+    if (host && getComputedStyle(host).transform !== 'none') {
+      const hostRect = host.getBoundingClientRect()
+      originLeft = hostRect.left + host.clientLeft
+      originTop = hostRect.top + host.clientTop
+      originBottom = originTop + host.clientHeight
+    }
+    setPortalHost(host)
     if (rect) {
       const viewportWidth = Math.max(window.innerWidth - 16, 0)
       const width = Math.min(360, viewportWidth, Math.max(rect.width, 300))
       const availableSpaceBelow = Math.max(window.innerHeight - rect.bottom - 16, 1)
-      const height = Math.min(480, availableSpaceBelow)
+      const availableSpaceAbove = Math.max(rect.top - 16, 1)
+      // Open upward when the field sits low and there is more room above.
+      const openAbove = availableSpaceBelow < 360 && availableSpaceAbove > availableSpaceBelow
+      const height = Math.min(480, openAbove ? availableSpaceAbove : availableSpaceBelow)
       setPopupPosition({
-        left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
-        top: rect.bottom + 8,
+        left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)) - originLeft,
+        // Above the field it hangs from its bottom edge, so a short month
+        // still sits right on the field.
+        top: openAbove ? undefined : rect.bottom + 8 - originTop,
+        bottom: openAbove ? originBottom - (rect.top - 8) : undefined,
         width,
         height,
       })
@@ -227,7 +253,8 @@ export function DatePicker({
 
       {open && popupPosition && createPortal(
         <div
-          className="fixed inset-0 z-120 bg-transparent"
+          className="date-picker-layer fixed inset-0 z-120 bg-transparent"
+          data-date-picker-layer=""
           onMouseDown={(event) => { if (event.target === event.currentTarget) close() }}
         >
           <div
@@ -237,6 +264,8 @@ export function DatePicker({
             onKeyDown={(event) => {
               if (event.key === 'Escape') {
                 event.preventDefault()
+                // Keep Escape from also closing a dialog or drawer this picker sits in.
+                event.stopPropagation()
                 close()
               } else if (entryMode === 'calendar' && !selectingYear && event.key.startsWith('Arrow')) {
                 event.preventDefault()
@@ -248,6 +277,7 @@ export function DatePicker({
               position: 'fixed',
               left: popupPosition.left,
               top: popupPosition.top,
+              bottom: popupPosition.bottom,
               width: popupPosition.width,
               maxHeight: popupPosition.height,
             }}
@@ -515,7 +545,7 @@ export function DatePicker({
             </div>
           </div>
         </div>,
-        document.body,
+        portalHost ?? document.body,
       )}
     </div>
   )
